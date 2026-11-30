@@ -34,6 +34,7 @@ interface CompteEtudiant {
   date_inscription_annee: string | null;
   sexe: string | null;
   email: string | null;
+  etablissement_origine: string | null;
   filiere: string;
   niveau: string;
   annee_academique: string;
@@ -143,6 +144,7 @@ const ExportComptesEtudiants = () => {
       "Date inscription": formatDate(r.date_inscription_annee),
       "Sexe": r.sexe || "",
       "Email": r.email || "",
+      "Établissement d'origine": r.etablissement_origine || "",
       "Filière": r.filiere || "",
       "Niveau": r.niveau || "",
       "Année académique": r.annee_academique || "",
@@ -169,6 +171,7 @@ const ExportComptesEtudiants = () => {
     { title: "Nom", key: "nom", render: (_: any, r: CompteEtudiant) => `${r.nom} ${r.prenoms}` },
     { title: "Matricule", dataIndex: "matricule_iipea", key: "matricule_iipea", render: afficherTexte },
     { title: "Téléphone", dataIndex: "telephone", key: "telephone", render: afficherTexte },
+    { title: "Établissement d'origine", dataIndex: "etablissement_origine", key: "etablissement_origine", render: afficherTexte },
     { title: "Filière", dataIndex: "filiere", key: "filiere" },
     { title: "Niveau", dataIndex: "niveau", key: "niveau" },
     { title: "Parcours", dataIndex: "type_parcours", key: "type_parcours", render: afficherTexte },

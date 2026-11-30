@@ -42,6 +42,7 @@ interface EtudiantData {
   contact_parent_2: string;
   code_unique: string;
   lieu_naissance: string;
+  etablissement_origine?: string | null;
   nationalite: string;
   sexe: string;
   matricule_iipea: string;
@@ -497,6 +498,13 @@ const Etudiant = () => {
       width: 180,
     },
     {
+      title: "Établissement d'origine",
+      dataIndex: 'etablissement_origine',
+      key: 'etablissement_origine',
+      width: 220,
+      render: (valeur: string | null) => valeur || '-',
+    },
+    {
       title: 'Statut',
       dataIndex: 'standing',
       key: 'standing',
@@ -687,6 +695,7 @@ const Etudiant = () => {
           'Nationalité': item.nationalite || '',
           'Date de Naissance': formatDate(item.date_naissance),
           'Lieu de Naissance': item.lieu_naissance || '',
+          "Établissement d'origine": item.etablissement_origine || '',
           'Statut': item.standing || '',
           'Statut Scolaire': item.statut_scolaire || '',
           'Date Inscription': formatDate(item.date_inscription_annee),
