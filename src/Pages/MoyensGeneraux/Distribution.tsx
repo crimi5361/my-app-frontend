@@ -93,6 +93,10 @@ interface FicheEtudiant {
   classe: string | null;
   ecole: string;
   accessoires_eligibles: AccessoireEligible[];
+  // Cours du soir (Professionnel soir) : exempté de toute dotation — liste vide et motif fourni
+  // par le serveur, qui refuse aussi toute remise (403 ETUDIANT_EXEMPTE).
+  exempte?: boolean;
+  motif_exemption?: string;
 }
 
 const photoSrc = (photoUrl: string | null) => (photoUrl ? `${API_URL}${photoUrl}` : undefined);
@@ -451,7 +455,14 @@ const Distribution = () => {
               />
             )}
 
-            {fiche.accessoires_eligibles.length === 0 ? (
+            {fiche.exempte ? (
+              <Alert
+                type="info"
+                showIcon
+                message="Aucun accessoire à remettre"
+                description={fiche.motif_exemption}
+              />
+            ) : fiche.accessoires_eligibles.length === 0 ? (
               <Empty description="Aucune règle de distribution active ne couvre le niveau de cet étudiant pour cette année académique." />
             ) : (
               <>

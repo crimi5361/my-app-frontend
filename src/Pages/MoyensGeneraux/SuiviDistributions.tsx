@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Select, DatePicker, Button, Row, Col, Card, Statistic, message, Space } from "antd";
 import type { TablePaginationConfig } from "antd";
-import { FileExcelOutlined, TeamOutlined, CheckCircleOutlined, ClockCircleOutlined, ExclamationCircleOutlined, MinusCircleOutlined } from "@ant-design/icons";
+import { FileExcelOutlined, TeamOutlined, CheckCircleOutlined, ClockCircleOutlined, ExclamationCircleOutlined, MinusCircleOutlined, MoonOutlined } from "@ant-design/icons";
 import * as XLSX from "xlsx";
 import dayjs from "dayjs";
 import PageHeader from "../../Components/PageHeader/PageHeader";
@@ -29,14 +29,18 @@ const LIBELLE_STATUT: Record<string, string> = {
   PARTIELLEMENT_RECUPERE: "Partiellement récupéré",
   RECUPERE: "Récupéré",
   AUCUN_ACCESSOIRE_PREVU: "Aucun accessoire prévu",
+  // Cours du soir (Professionnel soir) : aucune dotation, jamais « non récupéré ».
+  EXEMPTE: "Exempté (cours du soir)",
 };
 const TONE_STATUT: Record<string, StatusTone> = {
   NON_RECUPERE: "danger",
   PARTIELLEMENT_RECUPERE: "warning",
   RECUPERE: "success",
   AUCUN_ACCESSOIRE_PREVU: "neutral",
+  EXEMPTE: "neutral",
 };
-const STATUTS_POSSIBLES = ["NON_RECUPERE", "PARTIELLEMENT_RECUPERE", "RECUPERE", "AUCUN_ACCESSOIRE_PREVU"];
+// L'ordre compte : fetchKpi lit les réponses dans cet ordre.
+const STATUTS_POSSIBLES = ["NON_RECUPERE", "PARTIELLEMENT_RECUPERE", "RECUPERE", "AUCUN_ACCESSOIRE_PREVU", "EXEMPTE"];
 
 interface AnneeOption { id: number; annee: string; etat: string | null; }
 
@@ -62,6 +66,7 @@ interface Kpi {
   partiel: number;
   nonRecupere: number;
   aucunPrevu: number;
+  exemptes: number;
 }
 
 const SuiviDistributions = () => {
@@ -175,13 +180,14 @@ const SuiviDistributions = () => {
       apiFetch<{ pagination: { total: number } }>(`/api/moyens-generaux/distribution/suivi?${buildParams({ page: 1, limit: 1, statut: s }).toString()}`)
     );
     Promise.all([total_, ...parStatut])
-      .then(([resTotal, resNonRecup, resPartiel, resRecup, resAucun]) => {
+      .then(([resTotal, resNonRecup, resPartiel, resRecup, resAucun, resExemptes]) => {
         setKpi({
           total: resTotal.pagination.total,
           nonRecupere: resNonRecup.pagination.total,
           partiel: resPartiel.pagination.total,
           recupere: resRecup.pagination.total,
           aucunPrevu: resAucun.pagination.total,
+          exemptes: resExemptes.pagination.total,
         });
       })
       .catch((e) => {
@@ -277,17 +283,20 @@ const SuiviDistributions = () => {
           <Col xs={24} sm={12} md={4}>
             <Card><Statistic loading={kpiLoading} title="Total étudiants" value={kpi?.total ?? 0} prefix={<TeamOutlined style={{ color: "var(--mod-scolarite)" }} />} /></Card>
           </Col>
-          <Col xs={24} sm={12} md={5}>
+          <Col xs={24} sm={12} md={4}>
             <Card><Statistic loading={kpiLoading} title="Récupérés" value={kpi?.recupere ?? 0} prefix={<CheckCircleOutlined style={{ color: "var(--success)" }} />} /></Card>
           </Col>
-          <Col xs={24} sm={12} md={5}>
+          <Col xs={24} sm={12} md={4}>
             <Card><Statistic loading={kpiLoading} title="Partiellement récupérés" value={kpi?.partiel ?? 0} prefix={<ClockCircleOutlined style={{ color: "var(--warning)" }} />} /></Card>
           </Col>
-          <Col xs={24} sm={12} md={5}>
+          <Col xs={24} sm={12} md={4}>
             <Card><Statistic loading={kpiLoading} title="Non récupérés" value={kpi?.nonRecupere ?? 0} prefix={<ExclamationCircleOutlined style={{ color: "var(--danger)" }} />} /></Card>
           </Col>
-          <Col xs={24} sm={12} md={5}>
+          <Col xs={24} sm={12} md={4}>
             <Card><Statistic loading={kpiLoading} title="Aucun accessoire prévu" value={kpi?.aucunPrevu ?? 0} prefix={<MinusCircleOutlined style={{ color: "var(--text-soft)" }} />} /></Card>
+          </Col>
+          <Col xs={24} sm={12} md={4}>
+            <Card><Statistic loading={kpiLoading} title="Exemptés (cours du soir)" value={kpi?.exemptes ?? 0} prefix={<MoonOutlined style={{ color: "var(--text-soft)" }} />} /></Card>
           </Col>
         </Row>
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, Row, Col, Statistic, Select, Spin, Empty, Typography, Alert, Progress, Button, Tag } from 'antd';
 import {
   TeamOutlined, RiseOutlined, DollarCircleOutlined, WalletOutlined, GiftOutlined,
-  TrophyOutlined, ToolOutlined, CheckCircleOutlined, HourglassOutlined, InboxOutlined, WarningOutlined,
+  TrophyOutlined, ToolOutlined, CheckCircleOutlined, HourglassOutlined, InboxOutlined, WarningOutlined, MoonOutlined,
 } from '@ant-design/icons';
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, ComposedChart, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
@@ -73,7 +73,13 @@ interface DashboardFondateurData {
     reinscriptions: { total: number; par_origine: Record<string, number> };
   };
   moyensGeneraux: {
-    distribution: { total_inscrits: number; etudiants_servis: number; etudiants_restants: number; taux_couverture: number };
+    // etudiants_restants = « Non récupérés » de la page Suivi des distributions (même calcul) ;
+    // etudiants_exemptes = cours du soir (Professionnel soir), exemptés de toute dotation.
+    distribution: {
+      total_inscrits: number; etudiants_servis: number; etudiants_restants: number;
+      etudiants_partiels: number; etudiants_exemptes: number; etudiants_aucun_prevu: number;
+      taux_couverture: number;
+    };
     stock: { nb_references: number; nb_rupture: number; nb_stock_faible: number; valeur_totale_estimee: number };
     alertes: { nom: string; code: string; solde: number; seuil_alerte: number; statut: string }[];
     evolution_distributions: { mois: string; total: number }[];
@@ -578,17 +584,21 @@ const DashboardFondateur = () => {
               de gestion (pas d'ajustement, pas de distribution ici : ça reste le rôle du
               Dashboard Moyens Généraux dédié). */}
           <Card title={<span><ToolOutlined /> Moyens Généraux</span>} style={{ marginBottom: 24 }}>
-            <Row gutter={16} style={{ marginBottom: 20 }}>
-              <Col span={6}>
+            <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
+              <Col flex="1 1 180px">
                 <Statistic title="Étudiants inscrits" value={data.moyensGeneraux.distribution.total_inscrits} prefix={<TeamOutlined style={{ color: 'var(--mod-scolarite)' }} />} />
               </Col>
-              <Col span={6}>
+              <Col flex="1 1 180px">
                 <Statistic title="Ayant reçu leurs accessoires" value={data.moyensGeneraux.distribution.etudiants_servis} prefix={<CheckCircleOutlined style={{ color: 'var(--success)' }} />} />
               </Col>
-              <Col span={6}>
+              <Col flex="1 1 180px">
                 <Statistic title="Restant à servir" value={data.moyensGeneraux.distribution.etudiants_restants} prefix={<HourglassOutlined style={{ color: 'var(--warning)' }} />} />
               </Col>
-              <Col span={6}>
+              <Col flex="1 1 180px">
+                <Statistic title="Exemptés (cours du soir)" value={data.moyensGeneraux.distribution.etudiants_exemptes} prefix={<MoonOutlined style={{ color: 'var(--text-soft)' }} />} />
+                <Text type="secondary" style={{ fontSize: 12 }}>Professionnel soir : aucun accessoire</Text>
+              </Col>
+              <Col flex="1 1 180px">
                 <Statistic title="Taux de couverture" value={data.moyensGeneraux.distribution.taux_couverture} suffix="%" />
               </Col>
             </Row>

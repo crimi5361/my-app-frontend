@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Card, Row, Col, Statistic, Select, Table, Tag, Spin, Empty, Typography, Alert, Space, Drawer, Button, message } from 'antd';
+import { Card, Row, Col, Statistic, Select, Table, Tag, Spin, Empty, Typography, Alert, Space, Drawer, Button, Segmented, message } from 'antd';
 import {
   TeamOutlined, GiftOutlined, CheckCircleOutlined, HourglassOutlined,
   WarningOutlined, InboxOutlined, DatabaseOutlined, DollarOutlined, SwapOutlined, StopOutlined,
+  MoonOutlined,
 } from '@ant-design/icons';
 import PageHeader from '../../Components/PageHeader/PageHeader';
 import AccesRestreint from '../../Components/ui/AccesRestreint';
@@ -28,7 +29,12 @@ interface DashboardMoyensGenerauxData {
   };
   distribution: {
     etudiants_servis: number;
+    // = « Non récupérés » de la page Suivi des distributions (même calcul, même chiffre).
     etudiants_restants: number;
+    etudiants_partiels: number;
+    // Cours du soir (Professionnel soir) : exemptés de toute dotation, comptés à part.
+    etudiants_exemptes: number;
+    etudiants_aucun_prevu: number;
     taux_couverture: number;
     repartition_par_accessoire: { accessoire: string; total: number }[];
   };
@@ -81,6 +87,12 @@ interface AccessoireColonne { id: number; nom: string; }
 interface NiveauStatLigne {
   niveau: string;
   inscrits: number;
+  // Cours du soir exemptés ; concernés = inscrits − exemptés (seuls concernés par la dotation).
+  exemptes: number;
+  concernes: number;
+  // Concernés n'ayant reçu AUCUN accessoire ; null si rien n'est prévu pour ce niveau.
+  sans_aucun_accessoire: number | null;
+  // Récupérateurs (parmi les concernés) par accessoire ; null = accessoire non prévu.
   accessoires: Record<number, number | null>;
 }
 interface StatistiquesAccessoiresNiveau {
@@ -238,6 +250,9 @@ const DashboardMoyensGeneraux = () => {
   const [statsNiveauError, setStatsNiveauError] = useState<string | null>(null);
   const [filtreFiliereStatsId, setFiltreFiliereStatsId] = useState<number | null>(null);
   const [filtreNiveauStatsId, setFiltreNiveauStatsId] = useState<number | null>(null);
+  // Affichage des cellules : étudiants ayant reçu l'accessoire, ou ne l'ayant pas encore reçu
+  // (= concernés − récupérateurs, cours du soir exclus). Aucun nouvel appel réseau.
+  const [modeStatsNiveau, setModeStatsNiveau] = useState<'recu' | 'non_recu'>('recu');
 
   // Filière/niveau réels de l'année sélectionnée — même hook, même patron que
   // Pages/MoyensGeneraux/SuiviDistributions.tsx (cascade filière → niveaux de cette filière).
@@ -348,17 +363,23 @@ const DashboardMoyensGeneraux = () => {
       ) : (
         <>
           {/* Couverture de distribution (bornée à l'année académique sélectionnée) */}
-          <Row gutter={16} style={{ marginBottom: 24 }}>
-            <Col span={6}>
+          <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+            <Col flex="1 1 200px">
               <Card><Statistic title="Étudiants inscrits" value={data.etudiants.total_inscrits} prefix={<TeamOutlined style={{ color: 'var(--mod-scolarite)' }} />} /></Card>
             </Col>
-            <Col span={6}>
+            <Col flex="1 1 200px">
               <Card><Statistic title="Ayant reçu leurs accessoires" value={data.distribution.etudiants_servis} prefix={<CheckCircleOutlined style={{ color: 'var(--success)' }} />} /></Card>
             </Col>
-            <Col span={6}>
+            <Col flex="1 1 200px">
               <Card><Statistic title="Restant à servir" value={data.distribution.etudiants_restants} prefix={<HourglassOutlined style={{ color: 'var(--warning)' }} />} /></Card>
             </Col>
-            <Col span={6}>
+            <Col flex="1 1 200px">
+              <Card>
+                <Statistic title="Exemptés (cours du soir)" value={data.distribution.etudiants_exemptes} prefix={<MoonOutlined style={{ color: 'var(--text-soft)' }} />} />
+                <Text type="secondary" style={{ fontSize: 12 }}>Professionnel soir : aucun accessoire</Text>
+              </Card>
+            </Col>
+            <Col flex="1 1 200px">
               <Card><Statistic title="Taux de couverture" value={data.distribution.taux_couverture} suffix="%" /></Card>
             </Col>
           </Row>
@@ -476,9 +497,21 @@ const DashboardMoyensGeneraux = () => {
       <Card
         title={<span><TeamOutlined /> Suivi des accessoires par niveau</span>}
         style={{ marginBottom: 24 }}
-        extra={<Text type="secondary" style={{ fontSize: 12 }}>Étudiants ayant récupéré chaque accessoire — cliquez un chiffre pour voir qui ne l'a pas encore reçu</Text>}
+        extra={<Text type="secondary" style={{ fontSize: 12 }}>
+          {modeStatsNiveau === 'recu'
+            ? "Étudiants ayant récupéré chaque accessoire — cliquez un chiffre pour voir qui ne l'a pas encore reçu"
+            : "Étudiants n'ayant pas encore reçu chaque accessoire (cours du soir exclus) — cliquez un chiffre pour la liste"}
+        </Text>}
       >
         <Space wrap style={{ marginBottom: 16 }}>
+          <Segmented
+            value={modeStatsNiveau}
+            onChange={(v) => setModeStatsNiveau(v as 'recu' | 'non_recu')}
+            options={[
+              { label: 'Ont reçu', value: 'recu' },
+              { label: "N'ont pas reçu", value: 'non_recu' },
+            ]}
+          />
           <Select
             allowClear
             placeholder="Toutes les filières"
@@ -516,17 +549,44 @@ const DashboardMoyensGeneraux = () => {
             columns={[
               { title: 'Niveau', dataIndex: 'niveau', fixed: 'left' as const, width: 160 },
               { title: 'Inscrits', dataIndex: 'inscrits', align: 'right' as const, width: 100 },
+              {
+                title: 'Exemptés (soir)',
+                dataIndex: 'exemptes',
+                align: 'right' as const,
+                width: 120,
+                render: (v: number) => (v > 0 ? <Tag>{v}</Tag> : <Text type="secondary">0</Text>),
+              },
+              ...(modeStatsNiveau === 'non_recu'
+                ? [{
+                    title: 'Aucun accessoire reçu',
+                    key: 'sans-aucun',
+                    align: 'right' as const,
+                    width: 160,
+                    render: (_: unknown, record: NiveauStatLigne) =>
+                      record.sans_aucun_accessoire === null
+                        ? <Text type="secondary">—</Text>
+                        : <Text strong type={record.sans_aucun_accessoire > 0 ? 'danger' : undefined}>{record.sans_aucun_accessoire}</Text>,
+                  }]
+                : []),
               ...(statsNiveau?.accessoires ?? []).map((acc) => ({
                 title: acc.nom,
                 key: `acc-${acc.id}`,
                 align: 'right' as const,
                 render: (_: unknown, record: NiveauStatLigne) => {
-                  const valeur = record.accessoires[acc.id];
-                  if (valeur === null || valeur === undefined) {
+                  const recuperateurs = record.accessoires[acc.id];
+                  if (recuperateurs === null || recuperateurs === undefined) {
                     return <Text type="secondary">—</Text>;
                   }
+                  const valeur = modeStatsNiveau === 'recu'
+                    ? recuperateurs
+                    : Math.max(record.concernes - recuperateurs, 0);
                   return (
-                    <Button type="link" size="small" onClick={() => ouvrirNonRecuperateurs(record.niveau, acc.id, acc.nom)}>
+                    <Button
+                      type="link"
+                      size="small"
+                      danger={modeStatsNiveau === 'non_recu' && valeur > 0}
+                      onClick={() => ouvrirNonRecuperateurs(record.niveau, acc.id, acc.nom)}
+                    >
                       {valeur}
                     </Button>
                   );
