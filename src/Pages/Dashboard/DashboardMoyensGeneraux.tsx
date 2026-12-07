@@ -32,6 +32,10 @@ interface DashboardMoyensGenerauxData {
     // = « Non récupérés » de la page Suivi des distributions (même calcul, même chiffre).
     etudiants_restants: number;
     etudiants_partiels: number;
+    // Accessoires encore à remettre (2026-12-07) : nombre d'étudiants « restant à servir » /
+    // partiellement servis qui attendent chaque accessoire prévu pour leur niveau.
+    manquants_non_recuperes: { accessoire_id: number; nom: string; nombre: number }[];
+    manquants_partiels: { accessoire_id: number; nom: string; nombre: number }[];
     // Cours du soir (Professionnel soir) : exemptés de toute dotation, comptés à part.
     etudiants_exemptes: number;
     etudiants_aucun_prevu: number;
@@ -56,6 +60,7 @@ interface StockArticleDetail {
   distribue_total: number;
   transfere_sortant: number;
   transfere_entrant: number;
+  ajustements_net: number;
   transferts_par_site: { site_id: number; site_nom: string; quantite: number }[];
   restant: number;
   cout_unitaire_reference: number | null;
@@ -371,7 +376,20 @@ const DashboardMoyensGeneraux = () => {
               <Card><Statistic title="Ayant reçu leurs accessoires" value={data.distribution.etudiants_servis} prefix={<CheckCircleOutlined style={{ color: 'var(--success)' }} />} /></Card>
             </Col>
             <Col flex="1 1 200px">
-              <Card><Statistic title="Restant à servir" value={data.distribution.etudiants_restants} prefix={<HourglassOutlined style={{ color: 'var(--warning)' }} />} /></Card>
+              <Card>
+                <Statistic title="Restant à servir" value={data.distribution.etudiants_restants} prefix={<HourglassOutlined style={{ color: 'var(--warning)' }} />} />
+                {(data.distribution.manquants_non_recuperes ?? []).length > 0 && (
+                  <div style={{ marginTop: 8, borderTop: '1px solid var(--border, #f0f0f0)', paddingTop: 6 }}>
+                    <Text type="secondary" style={{ fontSize: 11 }}>Accessoires à remettre</Text>
+                    {data.distribution.manquants_non_recuperes.map((m) => (
+                      <div key={m.accessoire_id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, lineHeight: '18px' }}>
+                        <span>{m.nom}</span>
+                        <strong>{m.nombre.toLocaleString('fr-FR')}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
             </Col>
             <Col flex="1 1 200px">
               <Card>
@@ -472,6 +490,18 @@ const DashboardMoyensGeneraux = () => {
                 { title: 'Distribué (gratuit)', dataIndex: 'distribue_gratuit', align: 'right' as const },
                 { title: 'Accessoire vendu', dataIndex: 'distribue_surplus', align: 'right' as const },
                 { title: 'Transféré', dataIndex: 'transfere_sortant', align: 'right' as const },
+                // Correctif 2026-12-04 : le Restant inclut aussi les transferts reçus d'un autre site et les
+                // ajustements d'inventaire. Colonnes affichées dès qu'un article en a, pour que la ligne
+                // se vérifie toujours : initial + reçu + transfert reçu − distribué − vendu − transféré ± ajustements = restant.
+                ...(articles.some((a) => a.transfere_entrant !== 0)
+                  ? [{ title: 'Transfert reçu', dataIndex: 'transfere_entrant', align: 'right' as const }]
+                  : []),
+                ...(articles.some((a) => a.ajustements_net !== 0)
+                  ? [{
+                      title: 'Ajustements', dataIndex: 'ajustements_net', align: 'right' as const,
+                      render: (v: number) => (v > 0 ? `+${v}` : v),
+                    }]
+                  : []),
                 {
                   title: 'Restant', dataIndex: 'restant', align: 'right' as const,
                   render: (v: number) => <strong>{v}</strong>,

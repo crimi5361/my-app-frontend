@@ -60,6 +60,12 @@ interface LigneSuivi {
   statut_distribution: string;
 }
 
+interface AccessoireManquant {
+  accessoire_id: number;
+  nom: string;
+  nombre: number;
+}
+
 interface Kpi {
   total: number;
   recupere: number;
@@ -67,7 +73,27 @@ interface Kpi {
   nonRecupere: number;
   aucunPrevu: number;
   exemptes: number;
+  // Détail des accessoires manquants (2026-12-07) : combien d'étudiants de la carte attendent
+  // encore chaque accessoire prévu pour leur niveau.
+  manquantsNonRecupere: AccessoireManquant[];
+  manquantsPartiel: AccessoireManquant[];
 }
+
+// Liste « accessoire : nombre » affichée sous le chiffre d'une carte.
+const DetailManquants = ({ items }: { items: AccessoireManquant[] }) => {
+  if (items.length === 0) return null;
+  return (
+    <div style={{ marginTop: 8, borderTop: "1px solid var(--border, #f0f0f0)", paddingTop: 6 }}>
+      <div style={{ fontSize: 11, color: "var(--text-soft)", marginBottom: 2 }}>Accessoires à remettre</div>
+      {items.map((m) => (
+        <div key={m.accessoire_id} style={{ display: "flex", justifyContent: "space-between", fontSize: 12, lineHeight: "18px" }}>
+          <span>{m.nom}</span>
+          <strong>{m.nombre.toLocaleString("fr-FR")}</strong>
+        </div>
+      ))}
+    </div>
+  );
+};
 
 const SuiviDistributions = () => {
   const [academicYears, setAcademicYears] = useState<AnneeOption[]>([]);
@@ -176,9 +202,12 @@ const SuiviDistributions = () => {
     if (!selectedAnneeId) return;
     setKpiLoading(true);
     const total_ = apiFetch<{ pagination: { total: number } }>(`/api/moyens-generaux/distribution/suivi?${buildParams({ page: 1, limit: 1, statut: null }).toString()}`);
-    const parStatut = STATUTS_POSSIBLES.map((s) =>
-      apiFetch<{ pagination: { total: number } }>(`/api/moyens-generaux/distribution/suivi?${buildParams({ page: 1, limit: 1, statut: s }).toString()}`)
-    );
+    const parStatut = STATUTS_POSSIBLES.map((s) => {
+      const params = buildParams({ page: 1, limit: 1, statut: s });
+      // Détail des accessoires manquants, seulement pour les deux cartes qui l'affichent.
+      if (s === "NON_RECUPERE" || s === "PARTIELLEMENT_RECUPERE") params.set("avecManquants", "1");
+      return apiFetch<{ pagination: { total: number }; manquants?: AccessoireManquant[] }>(`/api/moyens-generaux/distribution/suivi?${params.toString()}`);
+    });
     Promise.all([total_, ...parStatut])
       .then(([resTotal, resNonRecup, resPartiel, resRecup, resAucun, resExemptes]) => {
         setKpi({
@@ -188,6 +217,8 @@ const SuiviDistributions = () => {
           recupere: resRecup.pagination.total,
           aucunPrevu: resAucun.pagination.total,
           exemptes: resExemptes.pagination.total,
+          manquantsNonRecupere: resNonRecup.manquants ?? [],
+          manquantsPartiel: resPartiel.manquants ?? [],
         });
       })
       .catch((e) => {
@@ -287,10 +318,10 @@ const SuiviDistributions = () => {
             <Card><Statistic loading={kpiLoading} title="Récupérés" value={kpi?.recupere ?? 0} prefix={<CheckCircleOutlined style={{ color: "var(--success)" }} />} /></Card>
           </Col>
           <Col xs={24} sm={12} md={4}>
-            <Card><Statistic loading={kpiLoading} title="Partiellement récupérés" value={kpi?.partiel ?? 0} prefix={<ClockCircleOutlined style={{ color: "var(--warning)" }} />} /></Card>
+            <Card><Statistic loading={kpiLoading} title="Partiellement récupérés" value={kpi?.partiel ?? 0} prefix={<ClockCircleOutlined style={{ color: "var(--warning)" }} />} />{!kpiLoading && <DetailManquants items={kpi?.manquantsPartiel ?? []} />}</Card>
           </Col>
           <Col xs={24} sm={12} md={4}>
-            <Card><Statistic loading={kpiLoading} title="Non récupérés" value={kpi?.nonRecupere ?? 0} prefix={<ExclamationCircleOutlined style={{ color: "var(--danger)" }} />} /></Card>
+            <Card><Statistic loading={kpiLoading} title="Non récupérés" value={kpi?.nonRecupere ?? 0} prefix={<ExclamationCircleOutlined style={{ color: "var(--danger)" }} />} />{!kpiLoading && <DetailManquants items={kpi?.manquantsNonRecupere ?? []} />}</Card>
           </Col>
           <Col xs={24} sm={12} md={4}>
             <Card><Statistic loading={kpiLoading} title="Aucun accessoire prévu" value={kpi?.aucunPrevu ?? 0} prefix={<MinusCircleOutlined style={{ color: "var(--text-soft)" }} />} /></Card>
