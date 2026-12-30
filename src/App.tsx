@@ -82,6 +82,7 @@ import TransportEtudiant from "./Pages/ESPACE_ETUDIANT/TransportEtudiant";
 import DepotMemoire from "./Pages/ESPACE_ETUDIANT/DepotMemoire";
 import SecuriteEtudiant from "./Pages/ESPACE_ETUDIANT/SecuriteEtudiant";
 import VerificationCarte from "./Pages/Public/VerificationCarte";
+import VerificationDocument from "./Pages/Public/VerificationDocument";
 
 function AppContent() {
   const { user, isAuthenticated, setIsAuthenticated, setUser } = useContext(UserContext);
@@ -139,6 +140,10 @@ function AppContent() {
           authentifié vers /login : un tiers qui scanne une carte n'a pas de
           session, et doit pourtant obtenir une réponse. */}
       <Route path="/verification-carte" element={<VerificationCarte />} />
+
+      {/* Vérification publique d'un document délivré (attestation, diplôme) — cible
+          du QR imprimé. Même contrainte que ci-dessus : avant le « /* ». */}
+      <Route path="/verification-document" element={<VerificationDocument />} />
 
       {/* Hub - point d'entrée après connexion pour les rôles staff */}
       <Route

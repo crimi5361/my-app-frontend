@@ -75,6 +75,8 @@ import Resultat from "../../Pages/Gestion_academique/Resultat";
 import NouvelleNote from "../../Pages/Gestion_academique/NouvelleNote";
 import Professeur from "../../Pages/Gestion_academique/Professeur";
 import GesMemoire from "../../Pages/Gestion_academique/GesMemoire";
+import AttestationsMasse from "../../Pages/Gestion_academique/AttestationsMasse";
+import Diplomes from "../../Pages/Gestion_academique/Diplomes";
 
 // Caisse - Importer les pages
 import CaisseDashboard from "../../Pages/CAISSE/CaisseDashboard";
@@ -366,6 +368,26 @@ const AppRoutes = () => {
       <Route path="/Gestion_academique/Memoires" element={
         <ProtectedRoute requiredPermission={["admin", "Gestion_academique"]}>
           <GesMemoire />
+        </ProtectedRoute>
+      } />
+
+      {/* Génération en masse des attestations (réussite / authenticité) — Licence 3, Licence 3
+          Pro, Master 2, Master 2 Pro. Garde volontairement limitée à ["admin",
+          "Gestion_academique"] : ce couple de jetons désigne exactement admin + scolarite dans
+          PAGE_PERMISSIONS (lib/access.ts), donc la même population que le
+          authorizeRoles('admin', 'scolarite') du backend (routes/attestation.routes.js). Le
+          jeton "scolarite" serait trop large ici — il est aussi accordé à comptabilite, à qui
+          le backend refuserait l'accès. */}
+      <Route path="/Gestion_academique/Attestations" element={
+        <ProtectedRoute requiredPermission={["admin", "Gestion_academique"]}>
+          <AttestationsMasse />
+        </ProtectedRoute>
+      } />
+
+      {/* Gestion des diplômes — module distinct des attestations, même garde (admin + scolarite). */}
+      <Route path="/Gestion_academique/Diplomes" element={
+        <ProtectedRoute requiredPermission={["admin", "Gestion_academique"]}>
+          <Diplomes />
         </ProtectedRoute>
       } />
 

@@ -196,6 +196,8 @@ const Sidemenu: React.FC<SidemenuProps> = ({ isSidemenuOpen }) => {
         { key: "/Gestion_academique/Migrations", label: "Équivalence", icon: <AppstoreAddOutlined />, permission: ["admin", "Gestion_academique"] },
         { key: "/Gestion_academique/OrientationsReinscription", label: "Orientations de réinscription", icon: <AppstoreAddOutlined />, permission: "admin" },
         { key: "/Gestion_academique/Memoires", label: "Memoires", icon: <BookDashedIcon />, permission: ["admin", "Gestion_academique"] },
+        { key: "/Gestion_academique/Attestations", label: "Attestations en masse", icon: <SafetyCertificateOutlined />, permission: ["admin", "Gestion_academique"] },
+        { key: "/Gestion_academique/Diplomes", label: "Gestion des diplômes", icon: <SafetyCertificateOutlined />, permission: ["admin", "Gestion_academique"] },
         { key: "/Gestion_academique/Professeur", label: "Professeur", icon: <TeamOutlined />, permission: ["admin", "Gestion_academique"] },
       ],
     },

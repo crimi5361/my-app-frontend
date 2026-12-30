@@ -50,6 +50,8 @@ const titles: Record<string, string> = {
   "/Gestion_academique/Migrations": "Gestion des équivalences",
   "/Gestion_academique/OrientationsReinscription": "Orientations de réinscription",
   "/Gestion_academique/Fusion": "Fusion des classes ou filières",
+  "/Gestion_academique/Attestations": "Attestations en masse",
+  "/Gestion_academique/Diplomes": "Gestion des diplômes",
   "/Gestion_academique/DetailMaquette/": "Détails de la maquette",
   "/Gestion_academique/Groupe-Evaluation/:id": "Evaluation du Groupe",
   "/Gestion_academique/Groupe-Resultats/:id": "Résultats du Groupe",

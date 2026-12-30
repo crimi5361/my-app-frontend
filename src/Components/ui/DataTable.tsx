@@ -32,6 +32,13 @@ interface DataTableProps<T extends object> {
   onChange?: TableProps<T>["onChange"];
   /** En-tête collant — grands tableaux avec défilement vertical. */
   sticky?: TableProps<T>["sticky"];
+  /** Sélection de lignes (cases à cocher) — transmise telle quelle à antd Table.
+   *  Optionnelle : sans elle, le tableau se comporte exactement comme avant. */
+  rowSelection?: TableProps<T>["rowSelection"];
+  /** Densité des lignes. Par défaut "middle", le standard de la refonte ; "small"
+   *  est réservé aux tableaux de plusieurs centaines de lignes, où la hauteur
+   *  standard rend le balayage visuel pénible. */
+  size?: TableProps<T>["size"];
 }
 
 const DEFAULT_PAGE_SIZE_OPTIONS = ["10", "20", "50", "100"];
@@ -61,6 +68,8 @@ function DataTable<T extends object>({
   style,
   onChange,
   sticky,
+  rowSelection,
+  size = "middle",
 }: DataTableProps<T>) {
   const handleSearchChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => onSearchChange?.(e.target.value),
@@ -114,7 +123,7 @@ function DataTable<T extends object>({
           dataSource={dataSource}
           rowKey={rowKey}
           loading={loading}
-          size="middle"
+          size={size}
           pagination={resolvedPagination}
           scroll={scroll ?? { x: "max-content" }}
           summary={summary}
@@ -123,6 +132,7 @@ function DataTable<T extends object>({
           style={style}
           onChange={onChange}
           sticky={sticky}
+          rowSelection={rowSelection}
           locale={{
             emptyText: <EmptyState title={emptyTitle} description={emptyDescription} />,
           }}

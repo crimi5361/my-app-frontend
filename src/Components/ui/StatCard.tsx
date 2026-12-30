@@ -4,16 +4,22 @@ interface StatCardProps {
   label: string;
   value: ReactNode;
   icon?: ReactNode;
-  tone?: "ink" | "gold" | "success" | "warning" | "danger";
+  tone?: "ink" | "gold" | "success" | "warning" | "danger" | "info" | "violet";
   hint?: string;
 }
 
+// ✅ "info" (bleu, --mod-scolarite) et "violet" (--mod-comptabilite) ajoutés (Chantier Refonte
+// Dashboard Fondateur, 2026-09-16) — additif, aucun ton existant modifié. Couvre le besoin
+// "bleu doux / violet doux" pour des KPI dont la teinte sémantique n'était pas encore couverte
+// par ink/gold/success/warning/danger (ex. section Situation financière du Dashboard Fondateur).
 const TONE_BG: Record<NonNullable<StatCardProps["tone"]>, string> = {
   ink: "rgba(16, 26, 51, 0.06)",
   gold: "rgba(198, 154, 75, 0.14)",
   success: "rgba(30, 142, 90, 0.12)",
   warning: "rgba(183, 121, 31, 0.12)",
   danger: "rgba(192, 57, 43, 0.12)",
+  info: "rgba(52, 84, 160, 0.10)",
+  violet: "rgba(123, 95, 190, 0.10)",
 };
 
 const TONE_FG: Record<NonNullable<StatCardProps["tone"]>, string> = {
@@ -22,6 +28,8 @@ const TONE_FG: Record<NonNullable<StatCardProps["tone"]>, string> = {
   success: "var(--success)",
   warning: "var(--warning)",
   danger: "var(--danger)",
+  info: "var(--mod-scolarite)",
+  violet: "var(--mod-comptabilite)",
 };
 
 // Carte statistique standard pour les dashboards (Phase 2) — même esprit
